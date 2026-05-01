@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Black Orb Element Damage Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; color: #333; padding: 15px; line-height: 1.4; margin-bottom: 40px; }
+        .dark-mode { background-color: #121212; color: #e0e0e0; }
+        h1, h2, h3 { color: #0056b3; margin: 10px 0; }
+        .dark-mode h1, .dark-mode h2, .dark-mode h3 { color: #90caf9; }
+        .container { max-width: 1150px; margin: auto; }
+        .section { background-color: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .dark-mode .section { background-color: #1e1e1e; box-shadow: 0 4px 8px rgba(255,255,255,0.05); }
+        
+        label { display: block; margin: 5px 0 2px; font-weight: bold; font-size: 0.9em; }
+        input, select { padding: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; background-color: #f9f9f9; color: #333; font-size: 0.9em; }
+        .dark-mode input, .dark-mode select { background-color: #333; border-color: #555; color: #e0e0e0; }
+        
+        input[type="number"] { width: 100%; }
+        .awaken-select { width: 60px !important; }
+        
+        .wind-text { color: #03fc6b; } 
+        .earth-text { color: #fcb103; } 
+        .fire-text { color: #e82b00; } 
+        .water-text { color: #0055e8; }
+        
+        .result { margin-top: 10px; padding: 12px; border-radius: 8px; font-size: 1em; font-weight: bold; background-color: #eaf6ff; border: 1px solid #a8cde8; }
+        .dark-mode .result { background-color: #2a2a2a; border: 1px solid #444; }
+        button { padding: 8px 16px; border: none; border-radius: 5px; background-color: #007bff; color: white; cursor: pointer; transition: background-color 0.3s; }
+        button:hover { background-color: #0056b3; }
+        
+        #accessoriesContainer, #elementBonusesContainer { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .element-bonus-group { padding: 12px; border: 1px solid #ddd; border-radius: 8px; background-color: #f8f8f8; }
+        .dark-mode .element-bonus-group { border-color: #333; background-color: #262626; }
+        
+        .bonus-effect-badge { font-size: 0.75em; padding: 2px 6px; border-radius: 4px; background: #eee; color: #666; margin-top: 5px; display: inline-block; }
+        .dark-mode .bonus-effect-badge { background: #333; color: #aaa; }
+        .badge-active { background: #007bff !important; color: white !important; font-weight: bold; }
+
+        .simulation-flex-wrapper { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+        .simulation-box { border: 1px solid #ccc; padding: 12px; border-radius: 8px; flex: 2; min-width: 380px; background-color: rgba(0,0,0,0.02); }
+        .dark-mode .simulation-box { border-color: #444; background-color: #252525; }
+        .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        
+        .resonance-container { display: flex; flex-direction: column; width: 250px; margin-top: 15px; }
+
+        .green-text { color: #00c853; } .red-text { color: #ff3d00; }
+        #footer { text-align: center; font-size: 0.8em; color: red; margin-top: 20px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Black Orb Element Damage Calculator</h1>
+        <button onclick="toggleDarkMode()">🌙 Dark Mode</button>
+
+        <div class="section">
+            <h2>Black Orb Accessories</h2>
+            <div id="accessoriesContainer"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Statue of Order, Constellation and Black Orb Resonance</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                <label class="wind-text">Wind Bonus (%): <input type="number" id="statueWindBonus" value="0" oninput="calculateAll();"/></label>
+                <label class="earth-text">Earth Bonus (%): <input type="number" id="statueEarthBonus" value="0" oninput="calculateAll();"/></label>
+                <label class="fire-text">Fire Bonus (%): <input type="number" id="statueFireBonus" value="0" oninput="calculateAll();"/></label>
+                <label class="water-text">Water Bonus (%): <input type="number" id="statueWaterBonus" value="0" oninput="calculateAll();"/></label>
+            </div>
+            <div class="resonance-container">
+                <label style="color: #ff00ff;">Resonance All Attribute Dmg%:</label>
+                <input type="number" id="resonanceBonus" value="0" oninput="calculateAll();"/>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Companion & Relic</h2>
+            <div id="elementBonusesContainer">
+                <div class="element-bonus-group">
+                    <h4 class="wind-text">Wind Bonuses</h4>
+                    <label>Ellie Wind +Dmg %: <input type="number" id="ellie" value="0" oninput="calculateAll();"/></label>
+                    <label>Understanding Wind Damage%: <input type="number" id="windUnderstanding" value="0" oninput="calculateAll();"/></label>
+                    <label>Relic Wind Dmg%: <input type="number" id="windRelic" value="0" oninput="calculateAll();"/></label>
+                </div>
+                <div class="element-bonus-group">
+                    <h4 class="earth-text">Earth Bonuses</h4>
+                    <label>Zeke Earth +Dmg %: <input type="number" id="zeke" value="0" oninput="calculateAll();"/></label>
+                    <label>Understanding Earth Damage%: <input type="number" id="earthUnderstanding" value="0" oninput="calculateAll();"/></label>
+                    <label>Relic Earth Dmg%: <input type="number" id="earthRelic" value="0" oninput="calculateAll();"/></label>
+                </div>
+                <div class="element-bonus-group">
+                    <h4 class="fire-text">Fire Bonuses</h4>
+                    <label>Miho Fire +Dmg %: <input type="number" id="miho" value="0" oninput="calculateAll();"/></label>
+                    <label>Understanding Fire Damage%: <input type="number" id="fireUnderstanding" value="0" oninput="calculateAll();"/></label>
+                    <label>Relic Fire Dmg%: <input type="number" id="fireRelic" value="0" oninput="calculateAll();"/></label>
+                </div>
+                <div class="element-bonus-group">
+                    <h4 class="water-text">Water Bonuses</h4>
+                    <label>Luna Water +Dmg %: <input type="number" id="luna" value="0" oninput="calculateAll();"/></label>
+                    <label>Understanding Water Damage%: <input type="number" id="waterUnderstanding" value="0" oninput="calculateAll();"/></label>
+                    <label>Relic Water Dmg%: <input type="number" id="waterRelic" value="0" oninput="calculateAll();"/></label>
+                </div>
+            </div>
+            <div class="resonance-container">
+                <label>Skill Proficiency All Attribute%:</label>
+                <input type="number" id="skillProf" value="0" oninput="calculateAll();"/>
+            </div>
+        </div>
+
+        <div class="result" id="results">
+            <h3>Current Elemental Damage</h3>
+        </div>
+
+        <div class="section">
+            <h2>Accessory Change Simulation</h2>
+            <div style="margin-bottom: 15px;">
+                <label>Accessory Type:
+                    <select id="accessoryToCompare" onchange="createAccessoryComparisonForm()" style="width: 200px;">
+                        <option value="none">-- Select Accessory --</option>
+                        <option value="wind">Wind</option>
+                        <option value="earth">Earth</option>
+                        <option value="fire">Fire</option>
+                        <option value="water">Water</option>
+                    </select>
+                </label>
+            </div>
+            <div class="simulation-flex-wrapper">
+                <div id="currentAccDisplay"></div>
+                <div id="accessoryComparisonForm"></div>
+                <div class="result" id="accessoryComparisonResult">
+                    <h4 style="margin-top:0">Comparison Results:</h4>
+                    <p style="font-size: 0.85em; font-weight: normal;">Select a type to compare...</p>
+                </div>
+            </div>
+            <button onclick="equipNewAccessory()" style="margin-top: 15px;">Equip New Accessory</button>
+        </div>
+
+        <div id="footer">
+            <div>Made by LegendTele @astrolec</div>
+            <div>Inspired by 르나00</div>
+        </div>
+    </div>
+
+    <script>
+        const ELEMENTS = ["wind", "earth", "fire", "water"]; 
+        const ELEMENT_LABELS = { fire: "Fire", water: "Water", wind: "Wind", earth: "Earth" };
+        const SUBSTAT_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+        const COLOR_MAP = { 2: '#868686', 3: '#64FF5C', 4: '#E88C2A', 5: '#7114BD', 6: '#E82A2A', 7: '#2AE8D2' };
+        
+        function getValColor(v) { return v >= 8 ? '#ffff99' : (COLOR_MAP[v] || 'inherit'); }
+        
+        function updateSlotColors(accKey, slotIdx) {
+            const valSelect = document.getElementById(`${accKey}Slot${slotIdx}Val`);
+            const typeSelect = document.getElementById(`${accKey}Slot${slotIdx}Type`);
+            const color = getValColor(Number(valSelect.value));
+            valSelect.style.color = color;
+            typeSelect.style.color = color;
+        }
+
+        function updateSimColors(prefix, slotIdx) {
+            const valSelect = document.getElementById(`${prefix}AccSlot${slotIdx}Val`);
+            const typeSelect = document.getElementById(`${prefix}AccSlot${slotIdx}Type`);
+            const color = getValColor(Number(valSelect.value));
+            valSelect.style.color = color;
+            typeSelect.style.color = color;
+        }
+
+        function getBonusEffect(accType, slots) {
+            let matches = 0;
+            slots.forEach(s => { if(s.type === accType) matches++; });
+            if (matches === 4) return { type: 'all', val: 10, text: '4 Lines (10% All)' };
+            if (matches === 3) return { type: accType, val: 10, text: '3 Lines (10% ' + ELEMENT_LABELS[accType] + ')' };
+            if (matches === 2) return { type: accType, val: 5, text: '2 Lines (5% ' + ELEMENT_LABELS[accType] + ')' };
+            return { type: 'none', val: 0, text: 'No Bonus Active' };
+        }
+
+        function createAccessorySection() {
+            const container = document.getElementById("accessoriesContainer");
+            container.innerHTML = "";
+            ELEMENTS.forEach(key => {
+                const label = ELEMENT_LABELS[key];
+                let html = `<div class="element-bonus-group"><h4 class="${key}-text" style="margin:0">${label} Accessory</h4>`;
+                html += `<div id="${key}BonusBadge" class="bonus-effect-badge">No Bonus Active</div>`;
+                html += `<label class="${key}-text" style="margin-top:8px;">${label} Dmg+%: <input type="number" id="${key}Raw" value="0" oninput="calculateAll()"/></label>`;
+                html += `<label>Awaken: <select id="${key}Awaken" class="awaken-select" onchange="calculateAll()">${[0,1,2,3,4,5,6].map(v => `<option value="${v}">${v}</option>`).join("")}</select></label>`;
+                for (let i = 1; i <= 4; i++) {
+                    html += `<div style="display:flex; gap:2px; margin-top:2px;">`;
+                    html += `<select id="${key}Slot${i}Type" onchange="updateSlotColors('${key}', ${i}); calculateAll();" style="flex:2;"><option value="none">--</option>${ELEMENTS.map(accEl => `<option value="${accEl}">${ELEMENT_LABELS[accEl]}</option>`).join("")}<option value="all">All Attributes</option></select>`;
+                    html += `<select id="${key}Slot${i}Val" onchange="updateSlotColors('${key}', ${i}); calculateAll();" style="flex:1;">${SUBSTAT_VALUES.map(v => `<option value="${v}" style="color:${getValColor(v)}">${v}%</option>`).join("")}</select></div>`;
+                }
+                html += "</div>";
+                container.innerHTML += html;
+            });
+        }
+
+        function generateFormHTML(prefix, label, colorClass, accType) {
+            let html = `<div class="simulation-box"><h4 class="${colorClass}" style="margin:0">${prefix} ${label}</h4>`;
+            html += `<div id="${prefix.toLowerCase()}SimBadge" class="bonus-effect-badge">No Bonus Active</div>`;
+            html += `<div style="display:flex; gap:10px; align-items: flex-end; margin-top:8px; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:10px;">`;
+            html += `<div style="flex:1"><label class="${colorClass}">${label} Dmg+%:</label><input type="number" id="${prefix.toLowerCase()}AccRaw" value="0" oninput="compareAccessories()"/></div>`;
+            html += `<div><label>Awaken:</label><select id="${prefix.toLowerCase()}AccAwaken" class="awaken-select" onchange="compareAccessories()">${[0,1,2,3,4,5,6].map(v => `<option value="${v}">${v}</option>`).join("")}</select></div>`;
+            html += `</div>`;
+            html += `<div class="sim-grid">`;
+            for (let i = 1; i <= 4; i++) {
+                html += `<div><label>Option ${i}:</label><div style="display:flex; gap:2px;">`;
+                html += `<select id="${prefix.toLowerCase()}AccSlot${i}Type" onchange="updateSimColors('${prefix.toLowerCase()}', ${i}); compareAccessories();" style="flex:2;">`;
+                html += `<option value="none">--</option>${ELEMENTS.map(accEl => `<option value="${accEl}">${ELEMENT_LABELS[accEl]}</option>`).join("")}<option value="all">All Attributes</option></select>`;
+                html += `<select id="${prefix.toLowerCase()}AccSlot${i}Val" onchange="updateSimColors('${prefix.toLowerCase()}', ${i}); compareAccessories();" style="flex:1;">${SUBSTAT_VALUES.map(v => `<option value="${v}" style="color:${getValColor(v)}">${v}%</option>`).join("")}</select></div></div>`;
+            }
+            html += `</div></div>`;
+            return html;
+        }
+
+        function createAccessoryComparisonForm() {
+            const selected = document.getElementById("accessoryToCompare").value;
+            const currentDisplay = document.getElementById("currentAccDisplay");
+            const form = document.getElementById("accessoryComparisonForm");
+            if (selected === "none") { currentDisplay.innerHTML = ""; form.innerHTML = ""; return; }
+
+            currentDisplay.innerHTML = generateFormHTML("Current", ELEMENT_LABELS[selected], `${selected}-text`, selected);
+            form.innerHTML = generateFormHTML("New", ELEMENT_LABELS[selected], `${selected}-text`, selected);
+
+            document.getElementById("currentAccRaw").value = document.getElementById(selected+'Raw').value;
+            document.getElementById("currentAccAwaken").value = document.getElementById(selected+'Awaken').value;
+            for(let i=1; i<=4; i++) {
+                document.getElementById(`currentAccSlot${i}Type`).value = document.getElementById(`${selected}Slot${i}Type`).value;
+                document.getElementById(`currentAccSlot${i}Val`).value = document.getElementById(`${selected}Slot${i}Val`).value;
+                updateSimColors('current', i);
+                updateSimColors('new', i);
+            }
+            compareAccessories();
+        }
+
+        function getAccData(prefix, accKey, isSim = false) {
+            let data = { raw: 0, awaken: 0, slots: [] };
+            if (isSim) {
+                data.raw = Number(document.getElementById(`${prefix}AccRaw`).value);
+                data.awaken = Number(document.getElementById(`${prefix}AccAwaken`).value);
+                for(let i=1; i<=4; i++) data.slots.push({ type: document.getElementById(`${prefix}AccSlot${i}Type`).value, val: Number(document.getElementById(`${prefix}AccSlot${i}Val`).value) });
+            } else {
+                data.raw = Number(document.getElementById(`${accKey}Raw`).value);
+                data.awaken = Number(document.getElementById(`${accKey}Awaken`).value);
+                for(let i=1; i<=4; i++) data.slots.push({ type: document.getElementById(`${accKey}Slot${i}Type`).value, val: Number(document.getElementById(`${accKey}Slot${i}Val`).value) });
+            }
+            return data;
+        }
+
+        function calculateElementalDamage(simConfig = null) {
+            const damages = {};
+            const statue = { 
+                wind: Number(document.getElementById('statueWindBonus').value), 
+                earth: Number(document.getElementById('statueEarthBonus').value), 
+                fire: Number(document.getElementById('statueFireBonus').value), 
+                water: Number(document.getElementById('statueWaterBonus').value) 
+            };
+            
+            const resonanceAmplify = Number(document.getElementById('resonanceBonus').value);
+            const skillProfRaw = Number(document.getElementById('skillProf').value);
+            
+            const others = { 
+                wind: Number(document.getElementById('ellie').value) + Number(document.getElementById('windUnderstanding').value) + Number(document.getElementById('windRelic').value),
+                earth: Number(document.getElementById('zeke').value) + Number(document.getElementById('earthUnderstanding').value) + Number(document.getElementById('earthRelic').value),
+                fire: Number(document.getElementById('miho').value) + Number(document.getElementById('fireUnderstanding').value) + Number(document.getElementById('fireRelic').value),
+                water: Number(document.getElementById('luna').value) + Number(document.getElementById('waterUnderstanding').value) + Number(document.getElementById('waterRelic').value)
+            };
+
+            ELEMENTS.forEach(targetEl => {
+                let totalAmplify = 1 + ((statue[targetEl] + resonanceAmplify) / 100);
+                let rawBase = others[targetEl] + skillProfRaw;
+
+                ELEMENTS.forEach(accKey => {
+                    let acc;
+                    if (simConfig && accKey === simConfig.targetKey) {
+                        acc = getAccData(simConfig.prefix, accKey, true);
+                        const badge = document.getElementById(`${simConfig.prefix}SimBadge`);
+                        const bonus = getBonusEffect(accKey, acc.slots);
+                        badge.innerText = bonus.text;
+                        badge.className = 'bonus-effect-badge' + (bonus.val > 0 ? ' badge-active' : '');
+                    } else {
+                        acc = getAccData('', accKey, false);
+                        if (!simConfig) {
+                            const badge = document.getElementById(`${accKey}BonusBadge`);
+                            const bonus = getBonusEffect(accKey, acc.slots);
+                            badge.innerText = bonus.text;
+                            badge.className = 'bonus-effect-badge' + (bonus.val > 0 ? ' badge-active' : '');
+                        }
+                    }
+
+                    if (accKey === targetEl) rawBase += (acc.raw * (acc.awaken === 6 ? 1.7 : 1 + (acc.awaken * 0.1)));
+                    
+                    const bonusEffect = getBonusEffect(accKey, acc.slots);
+                    if (bonusEffect.type === targetEl || bonusEffect.type === 'all') totalAmplify += (bonusEffect.val / 100);
+
+                    acc.slots.forEach(slot => {
+                        if (slot.type === targetEl || slot.type === "all") totalAmplify += (slot.val / 100) * (slot.type === accKey ? 2 : 1);
+                    });
+                });
+                damages[targetEl] = rawBase * totalAmplify;
+            });
+            return damages;
+        }
+
+        function compareAccessories() {
+            const target = document.getElementById("accessoryToCompare").value;
+            if (target === "none") return;
+            const oldDmg = calculateElementalDamage({ prefix: 'current', targetKey: target });
+            const newDmg = calculateElementalDamage({ prefix: 'new', targetKey: target });
+            let html = "<h4 style='margin-top:0'>Comparison Results:</h4>";
+            ELEMENTS.forEach(el => {
+                let diff = ((newDmg[el] - oldDmg[el]) / oldDmg[el]) * 100;
+                html += `<div class="${diff >= 0 ? 'green-text' : 'red-text'}" style="font-size:0.9em; margin-bottom: 4px;">Extra ${ELEMENT_LABELS[el]} Dmg Change: ${diff.toFixed(2)}%</div>`;
+            });
+            document.getElementById("accessoryComparisonResult").innerHTML = html;
+        }
+
+        function calculateAll() {
+            const dmg = calculateElementalDamage();
+            let html = "<h3>Current Elemental Damage</h3><div style='display:flex; gap:20px; flex-wrap:wrap;'>";
+            ELEMENTS.forEach(el => { html += `<div class="${el}-text" style="flex:1; min-width:200px;">Extra ${ELEMENT_LABELS[el]} Damage: ${dmg[el].toFixed(2)}%</div>`; });
+            document.getElementById("results").innerHTML = html + "</div>";
+            if(document.getElementById("accessoryToCompare").value !== "none") compareAccessories();
+        }
+
+        function equipNewAccessory() {
+            const selected = document.getElementById("accessoryToCompare").value; if(selected === "none") return;
+            document.getElementById(`${selected}Raw`).value = document.getElementById("newAccRaw").value;
+            document.getElementById(`${selected}Awaken`).value = document.getElementById("newAccAwaken").value;
+            for(let i=1; i<=4; i++) {
+                document.getElementById(`${selected}Slot${i}Type`).value = document.getElementById(`newAccSlot${i}Type`).value;
+                document.getElementById(`${selected}Slot${i}Val`).value = document.getElementById(`newAccSlot${i}Val`).value;
+                updateSlotColors(selected, i);
+            }
+            calculateAll(); createAccessoryComparisonForm();
+        }
+
+        function toggleDarkMode() { document.body.classList.toggle("dark-mode"); }
+        document.addEventListener('DOMContentLoaded', () => { createAccessorySection(); calculateAll(); });
+    </script>
+</body>
+</html>
