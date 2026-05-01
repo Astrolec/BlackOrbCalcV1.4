@@ -47,6 +47,8 @@
 
         .green-text { color: #00c853; } .red-text { color: #ff3d00; }
         #footer { text-align: center; font-size: 0.8em; color: red; margin-top: 20px; line-height: 1.6; }
+        .reset-btn { background-color: #666; font-size: 0.8em; margin-top: 10px; }
+        .reset-btn:hover { background-color: #444; }
     </style>
 </head>
 <body>
@@ -138,6 +140,7 @@
         <div id="footer">
             <div>Made by LegendTele @astrolec</div>
             <div>Inspired by 르나00</div>
+            <button class="reset-btn" onclick="clearAllData()">Reset All Data</button>
         </div>
     </div>
 
@@ -146,6 +149,7 @@
         const ELEMENT_LABELS = { fire: "Fire", water: "Water", wind: "Wind", earth: "Earth" };
         const SUBSTAT_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
         const COLOR_MAP = { 2: '#868686', 3: '#64FF5C', 4: '#E88C2A', 5: '#7114BD', 6: '#E82A2A', 7: '#2AE8D2' };
+        const STORAGE_KEY = 'SlayerLegendCalcData';
         
         function getValColor(v) { return v >= 8 ? '#ffff99' : (COLOR_MAP[v] || 'inherit'); }
         
@@ -192,6 +196,52 @@
                 container.innerHTML += html;
             });
         }
+
+        // --- SAVE/LOAD LOGIC ---
+        function saveData() {
+            const data = {};
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                if (input.id && !input.id.includes('Acc')) { // Don't save transient simulation inputs
+                    data[input.id] = input.value;
+                }
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return;
+            const data = JSON.parse(saved);
+            Object.keys(data).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = data[id];
+                    // Trigger color updates for accessory slots
+                    if (id.includes('Slot')) {
+                        const parts = id.match(/([a-z]+)Slot(\d+)/);
+                        if (parts) updateSlotColors(parts[1], parts[2]);
+                    }
+                }
+            });
+        }
+
+        function clearAllData() {
+            if (confirm("Reset all saved values? This cannot be undone.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        function calculateAll() {
+            const dmg = calculateElementalDamage();
+            let html = "<h3>Current Elemental Damage</h3><div style='display:flex; gap:20px; flex-wrap:wrap;'>";
+            ELEMENTS.forEach(el => { html += `<div class="${el}-text" style="flex:1; min-width:200px;">Extra ${ELEMENT_LABELS[el]} Damage: ${dmg[el].toFixed(2)}%</div>`; });
+            document.getElementById("results").innerHTML = html + "</div>";
+            if(document.getElementById("accessoryToCompare").value !== "none") compareAccessories();
+            saveData(); // Auto-save on every change
+        }
+        // --- END SAVE/LOAD LOGIC ---
 
         function generateFormHTML(prefix, label, colorClass, accType) {
             let html = `<div class="simulation-box"><h4 class="${colorClass}" style="margin:0">${prefix} ${label}</h4>`;
@@ -313,14 +363,6 @@
             document.getElementById("accessoryComparisonResult").innerHTML = html;
         }
 
-        function calculateAll() {
-            const dmg = calculateElementalDamage();
-            let html = "<h3>Current Elemental Damage</h3><div style='display:flex; gap:20px; flex-wrap:wrap;'>";
-            ELEMENTS.forEach(el => { html += `<div class="${el}-text" style="flex:1; min-width:200px;">Extra ${ELEMENT_LABELS[el]} Damage: ${dmg[el].toFixed(2)}%</div>`; });
-            document.getElementById("results").innerHTML = html + "</div>";
-            if(document.getElementById("accessoryToCompare").value !== "none") compareAccessories();
-        }
-
         function equipNewAccessory() {
             const selected = document.getElementById("accessoryToCompare").value; if(selected === "none") return;
             document.getElementById(`${selected}Raw`).value = document.getElementById("newAccRaw").value;
@@ -334,7 +376,11 @@
         }
 
         function toggleDarkMode() { document.body.classList.toggle("dark-mode"); }
-        document.addEventListener('DOMContentLoaded', () => { createAccessorySection(); calculateAll(); });
+        document.addEventListener('DOMContentLoaded', () => { 
+            createAccessorySection(); 
+            loadData(); // Load first
+            calculateAll(); // Then calculate and initial save
+        });
     </script>
 </body>
 </html>
